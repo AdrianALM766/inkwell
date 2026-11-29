@@ -44,6 +44,26 @@ if (savedFontSize){
 // });
 
 //EVENTOS
+//!evento buscar 
+searchBook.addEventListener("input", (e)=>{
+  const query = normalizeText(e.target.value);
+  const books = document.querySelectorAll('.book-card');
+  
+  books.forEach((book)=>{
+    const title = normalizeText(book.textContent);
+    if (title.includes(query)){
+      book.classList.remove('hidden');
+    } else {
+      book.classList.add('hidden');
+    }
+  })
+});
+//tomas un string y devuelve normalizado
+function normalizeText(texto){
+  return texto.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+//!en proceso
+
 //cambiar fuente?
 function changeFontSize(delta){
   fontSize += delta;
