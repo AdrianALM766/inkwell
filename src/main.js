@@ -6,6 +6,9 @@ const viewLibrary = document.getElementById('view-library');
 const viewReader = document.getElementById('view-reader');
 const booksGrid = document.getElementById('books-grid');
 
+const { invoke } = window.__TAURI__.core;
+const { open } = window.__TAURI__.dialog;
+
 //?SEARCH
 const searchBook = document.getElementById('search-input');
 //!BOTONES
@@ -126,3 +129,23 @@ btnBigLetter.addEventListener("click", ()=>{
 btnSmallLetter.addEventListener("click", ()=>{
   changeFontSize(-2);
 })
+
+//añadir un libro
+btnAdd.addEventListener("click", async ()=> {
+  try{
+    const selectedPath = await window.__TAURI__.dialog.open({
+      multiple: false,
+      filters: [{name: 'libros EPUB', extensions: ['epub']}]
+    });
+
+    if (!selectedPath) return;
+
+    const savedPath = await window.__TAURI__.core.invoke('import_book', {
+      sourcePath: selectedPath
+    });
+    
+    console.log('Libro copiado con exito en: ', savedPath);
+  } catch (error) {
+    console.error('Error al importar: ', error);
+  }
+});

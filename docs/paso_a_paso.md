@@ -65,3 +65,20 @@ Comandos ejecutados para generar el esqueleto base con Tauri + Vanilla JS:
 
     package.json: Dependencias del Frontend y CLI de Tauri.
     src-tauri/Cargo.toml: Dependencias nativas de Rust (crates).
+
+## 6. Hito 2 (Paso 1): Plugins, Permisos y Copia Segura de EPUB
+
+Comandos y archivos modificados para habilitar el selector nativo de archivos y la importación aislada de libros hacia `app_data_dir/books/`:
+
+### Comandos ejecutados
+```bash
+# 1. Instalar plugin oficial de diálogos (actualiza package.json, Cargo.toml y capabilities)
+npm run tauri add dialog
+
+# 2. Añadir librería UUID en Rust para generar nombres de archivo únicos
+cd src-tauri
+cargo add uuid --features v4
+
+# 3. Verificar compilación del backend en Rust sin levantar la ventana
+cargo check
+cd ..
