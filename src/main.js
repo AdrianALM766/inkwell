@@ -1,107 +1,77 @@
-//El codigo se dividira en 3 partes
+// ============================================================================
+// 1. APIS DE TAURI (Puente con el Backend en Rust)
+// ============================================================================
+/*
+ * Al usar Vanilla JS sin empaquetador (como Vite), Tauri inyecta todas sus APIs
+ * dentro del objeto global `window.__TAURI__` (habilitado mediante
+ * `"withGlobalTauri": true` en `src-tauri/tauri.conf.json`).
+ */
 
-//REFERENCIAS AL DOM
+// Extraemos `invoke` de `.core` mediante desestructuración ({}) para llamar
+// directamente a los comandos `#[tauri::command]` de Rust (ej. `import_book`)
+// sin tener que escribir `window.__TAURI__.core.invoke(...)` cada vez.
+const { invoke } = window.__TAURI__.core;
+
+// Extraemos `open` de `.dialog` (habilitado por `tauri-plugin-dialog`) para
+// pedirle al sistema operativo (Ubuntu) que abra el selector nativo de archivos.
+const { open } = window.__TAURI__.dialog;
+
+
+// ============================================================================
+// 2. REFERENCIAS AL DOM
+// ============================================================================
 const root = document.documentElement;
+
+// Vistas principales y contenedores
 const viewLibrary = document.getElementById('view-library');
 const viewReader = document.getElementById('view-reader');
 const booksGrid = document.getElementById('books-grid');
+const settingsPopover = document.getElementById('settings-popover');
 
-const { invoke } = window.__TAURI__.core;
-const { open } = window.__TAURI__.dialog;
-
-//?SEARCH
+// Buscador
 const searchBook = document.getElementById('search-input');
-//!BOTONES
-//para regresar a la bibliteca
-const btnHome = document.getElementById('btn-home'); 
+
+// Botones de navegación y gestión de libros
+const btnHome = document.getElementById('btn-home');
 const btnAdd = document.getElementById('btn-add');
 const btnDelete = document.getElementById('btn-delete');
-//botones para añadidos del tema y tamaño de letra.
+
+// Botones de configuración (temas y tamaño de fuente)
 const btnSettings = document.getElementById('btn-settings');
-const settingsPopover = document.getElementById('settings-popover');
 const btnDarkTheme = document.getElementById('btn-dark-theme');
 const btnLightTheme = document.getElementById('btn-light-theme');
 const btnPapiroTheme = document.getElementById('btn-papiro-theme');
 const btnSmallLetter = document.getElementById('btn-small-letter');
 const btnBigLetter = document.getElementById('btn-big-letter');
 
-//const theme = document.querySelectorAll() nota no se usar esto asi que explicacion en este caso
 
-//ESTADO INICIAL
-//! THEME pasado.
-const savedTheme = localStorage.getItem("theme");
-if (savedTheme){
+// ============================================================================
+// 3. ESTADO INICIAL (Persistencia con localStorage)
+// ============================================================================
+// Recupera y aplica el último tema visual elegido por el usuario
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) {
   changeTheme(savedTheme);
 }
-//!TAMAÑO DE LETRAS
-//tamaño de letra salvado para que se mantenga como el de antes me inspire en el del theme
+
+// Recupera y aplica el último tamaño de letra guardado (por defecto 18px)
 let fontSize = 18;
-const savedFontSize = localStorage.getItem("fontSize");
-if (savedFontSize){
-  fontSize = parseInt(savedFontSize)
-  root.style.setProperty('--reader-font-size', fontSize + 'px');
+const savedFontSize = localStorage.getItem('fontSize');
+if (savedFontSize) {
+  fontSize = parseInt(savedFontSize, 10);
+  root.style.setProperty('--reader-font-size', `${fontSize}px`);
 }
 
-// btnHome.addEventListener("click", () =>{
-//   console.log("arre compa bochi");
-// });
 
-//EVENTOS
-//!evento buscar 
-searchBook.addEventListener("input", (e)=>{
-  const query = normalizeText(e.target.value);
-  const books = document.querySelectorAll('.book-card');
-  
-  books.forEach((book)=>{
-    const title = normalizeText(book.textContent);
-    if (title.includes(query)){
-      book.classList.remove('hidden');
-    } else {
-      book.classList.add('hidden');
-    }
-  })
-});
-//tomas un string y devuelve normalizado
-function normalizeText(texto){
-  return texto.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-//!en proceso
-
-//cambiar fuente?
-function changeFontSize(delta){
-  fontSize += delta;
-  if(fontSize < 14){
-    fontSize = 14;
-  } else if (fontSize > 28){
-    fontSize = 28;
-  }
-  root.style.setProperty('--reader-font-size', fontSize+'px');
-  //guardo el valor actual para usarlo despues
-  localStorage.setItem("fontSize", fontSize);
-}
-//cambiar estilos esta es la forma en que lo hice yo
-function changeTheme(newTheme){
-  root.dataset.theme = newTheme; //basicamente lo que hicmos arriba para cambiar el tema
-  localStorage.setItem("theme", newTheme);
-}
-btnDarkTheme.addEventListener("click", ()=>{
-  changeTheme("dark");
-});
-btnLightTheme.addEventListener("click", ()=>{
-  changeTheme("light");
-});
-btnPapiroTheme.addEventListener("click", ()=>{
-  changeTheme("papiro");
-});
-//mostrar settings?
-//asumo que se hace asi:
-btnSettings.addEventListener("click", ()=>{
-  settingsPopover.classList.toggle('hidden');
-});
-
-//ingresar en los libros
-function showView(viewName){
-  if(viewName === 'reader'){
+// ============================================================================
+// 4. FUNCIONES AUXILIARES
+// ============================================================================
+/**
+ * Alterna entre la vista de Biblioteca y la vista de Lectura.
+ * @param {'library' | 'reader'} viewName
+ */
+function showView(viewName) {
+  if (viewName === 'reader') {
     viewLibrary.classList.add('hidden');
     viewReader.classList.remove('hidden');
   } else {
@@ -110,42 +80,107 @@ function showView(viewName){
   }
 }
 
-//bton para ingresar en la vista de los libros
-booksGrid.addEventListener("click", (e)=>{
-  if (e.target.closest('.book-card')){
+/**
+ * Cambia el tema de la aplicación y lo guarda en disco.
+ * @param {'light' | 'dark' | 'papiro'} newTheme
+ */
+function changeTheme(newTheme) {
+  root.dataset.theme = newTheme;
+  localStorage.setItem('theme', newTheme);
+}
+
+/**
+ * Ajusta el tamaño de fuente del lector dentro de un rango legible (14px - 28px).
+ * @param {number} delta - Cantidad de píxeles a sumar o restar.
+ */
+function changeFontSize(delta) {
+  fontSize += delta;
+  if (fontSize < 14) {
+    fontSize = 14;
+  } else if (fontSize > 28) {
+    fontSize = 28;
+  }
+  root.style.setProperty('--reader-font-size', `${fontSize}px`);
+  localStorage.setItem('fontSize', fontSize);
+}
+
+/**
+ * Normaliza un texto a minúsculas, sin espacios extremos ni tildes,
+ * para facilitar comparaciones en el buscador.
+ * @param {string} texto
+ * @returns {string}
+ */
+function normalizeText(texto) {
+  return texto
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+
+// ============================================================================
+// 5. EVENTOS DE INTERFAZ Y COMANDOS
+// ============================================================================
+
+// --- Navegación entre vistas ---
+btnHome.addEventListener('click', () => {
+  showView('library');
+});
+
+// Delegación de eventos para abrir cualquier tarjeta de libro
+booksGrid.addEventListener('click', (e) => {
+  if (e.target.closest('.book-card')) {
     showView('reader');
   }
 });
 
-//para volver al home
-btnHome.addEventListener("click", ()=>{
-  showView("library");
+// --- Buscador en tiempo real ---
+searchBook.addEventListener('input', (e) => {
+  const query = normalizeText(e.target.value);
+  const books = document.querySelectorAll('.book-card');
+
+  books.forEach((book) => {
+    const title = normalizeText(book.textContent);
+    if (title.includes(query)) {
+      book.classList.remove('hidden');
+    } else {
+      book.classList.add('hidden');
+    }
+  });
 });
 
-//agrandar y bajar tamaño de letras
-btnBigLetter.addEventListener("click", ()=>{
-  changeFontSize(2);
+// --- Panel flotante de configuración, temas y fuente ---
+btnSettings.addEventListener('click', () => {
+  settingsPopover.classList.toggle('hidden');
 });
-btnSmallLetter.addEventListener("click", ()=>{
-  changeFontSize(-2);
-})
 
-//añadir un libro
-btnAdd.addEventListener("click", async ()=> {
-  try{
-    const selectedPath = await window.__TAURI__.dialog.open({
+btnDarkTheme.addEventListener('click', () => changeTheme('dark'));
+btnLightTheme.addEventListener('click', () => changeTheme('light'));
+btnPapiroTheme.addEventListener('click', () => changeTheme('papiro'));
+
+btnBigLetter.addEventListener('click', () => changeFontSize(2));
+btnSmallLetter.addEventListener('click', () => changeFontSize(-2));
+
+// --- Importar libro (.epub) mediante diálogo nativo y Rust ---
+btnAdd.addEventListener('click', async () => {
+  try {
+    // Abre el selector nativo de archivos permitiendo elegir 1 solo archivo .epub
+    const selectedPath = await open({
       multiple: false,
-      filters: [{name: 'libros EPUB', extensions: ['epub']}]
+      filters: [{ name: 'Libros EPUB', extensions: ['epub'] }]
     });
 
+    // Si el usuario cierra la ventana sin elegir archivo, detenemos la ejecución
     if (!selectedPath) return;
 
-    const savedPath = await window.__TAURI__.core.invoke('import_book', {
+    // Envía la ruta original a Rust para copiar el libro a la biblioteca interna
+    const savedPath = await invoke('import_book', {
       sourcePath: selectedPath
     });
-    
-    console.log('Libro copiado con exito en: ', savedPath);
+
+    console.log('Libro copiado con éxito en:', savedPath);
   } catch (error) {
-    console.error('Error al importar: ', error);
+    console.error('Error al importar:', error);
   }
 });
