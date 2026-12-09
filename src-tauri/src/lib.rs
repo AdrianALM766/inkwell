@@ -62,12 +62,37 @@ fn init_db(app: &tauri::AppHandle) -> Result<rusqlite::Connection, String>{
     Ok(conn)
 }
 
+//lee el libro para conectarse con JS.
+#[tauri::command]
+fn get_books(app: tauri::AppHandle) -> Result<Vec<Book>, String> {
+    let conn = init_db(&app)?;
+    let mut stmt = conn.prepare("SELECT id, title, author, file_path, progress_cfi FROM books").map_err(|e| e.to_string())?;
+
+    let book_iter = stmt
+        .query_map([], |row| {
+            Ok(Book {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                author: row.get(2)?,
+                file_path: row.get(3)?,
+                progress_cfi: row.get(4)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+
+    let books: Vec<Book> = book_iter
+        .collect::<Result<Vec<Book>, _>>()
+        .map_err(|e| e.to_string())?;
+    Ok(books)
+
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![import_book])
+        .invoke_handler(tauri::generate_handler![import_book, get_books])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

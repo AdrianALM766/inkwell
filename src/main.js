@@ -62,6 +62,7 @@ if (savedFontSize) {
   root.style.setProperty('--reader-font-size', `${fontSize}px`);
 }
 
+loadLibrary();
 
 // ============================================================================
 // 4. FUNCIONES AUXILIARES
@@ -175,12 +176,42 @@ btnAdd.addEventListener('click', async () => {
     if (!selectedPath) return;
 
     // Envía la ruta original a Rust para copiar el libro a la biblioteca interna
-    const savedPath = await invoke('import_book', {
+    const newBook = await invoke('import_book', {
       sourcePath: selectedPath
     });
 
-    console.log('Libro copiado con éxito en:', savedPath);
+    console.log('Libro copiado con éxito en:', newBook);
+    renderBookCard(newBook);
   } catch (error) {
     console.error('Error al importar:', error);
   }
 });
+
+
+//esto se usa como datos previos para crear los libros en base a la bd que ya hicimos en rust
+function renderBookCard(book){
+  const card = document.createElement('article');
+  card.classList.add('book-card');
+  card.dataset.id = book.id;
+  card.dataset.filePath = book.file_path;
+
+  const titleEl = document.createElement('span');
+  titleEl.textContent = book.title;
+  card.appendChild(titleEl);
+  booksGrid.appendChild(card);
+}
+
+async function loadLibrary() {
+  try {
+    const books = await invoke('get_books');
+    books.forEach((book) => renderBookCard(book));
+  } catch (error) {
+    console.error('Error al cargar la biblioteca:', error);
+  }
+
+}
+
+
+
+
+
