@@ -34,6 +34,11 @@ fn import_book(app: tauri::AppHandle, source_path: String) -> Result<Book, Strin
     Ok(book)
 }
 
+/*
+En rust una struct es lo mismo que una clase
+el derive es para que se compilen acciones antes de lo que contiene la clase
+en este caso serde::Serialize que convierte nuestra clase a JSON
+*/
 #[derive(serde::Serialize)]
 struct Book {
     id: String,          // El UUID único (ej. "f47ac10b-...")
@@ -43,9 +48,29 @@ struct Book {
     progress_cfi: String // Posición de lectura (empieza vacío "" al importar)
 }
 
+/*
+Es una funcion auxiliar interna que solo puede ser llamada por otras funciones dentro de rust 
+AppHandle es un objeto interno que Tauri crea cuando arranca, es basicamente un control remoto de la ventana y rutas
+del sistema operativo de la app.
+
+el & al inicio de tauri es para definir que se esta PRESTANDO (solo lectura) a esto, pues una funcion de rust pura no puede 
+tomar control/usar esto, por motivos del lenguaje y de tauri mas bien las dos cosas.
+
+
+*/
 fn init_db(app: &tauri::AppHandle) -> Result<rusqlite::Connection, String>{
+    //una variable que guarda la ruta de la carpeta de la app
+    // app.path  es un metodo de tauri que pide el acceso al admin de rutas del SO
+    // app_data_dir() le pide a ese admin la carpeta oficial donde el SO guarda los datos de la app (es decir la ruta)
+    // map_err() es un traductor de errores dado en Rust no existe try/catch donde e es el error y es convertido en string para que no haya problemas por recibir un tipo de error propio del SO
     let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    //std Standar Library (libreria estandar) que viene incluida en rust.
+    //fs (file system) modulo de sistema de archivos
+    //basicamente dice std::fs de la libreria estandar de rust entra en el modulo de archivos del SO
+    // create_dir_all() crea la carpeta si es que esta no existe, el dato que toma es app_dir pero solo en lectura 
     std::fs::create_dir_all(&app_dir).map_err(|e| e.to_string())?;
+    // app_dir().join("inkwell.db") crea la ruta NO el archivo, sin importar el SO
+    // como se puede ver apesar de usar app_dir no usamos & al incio porque esta es la ultimames vez que hacemos referencia a ella directamente
     let db_path = app_dir.join("inkwell.db");
 
     let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
