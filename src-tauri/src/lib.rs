@@ -60,7 +60,7 @@ tomar control/usar esto, por motivos del lenguaje y de tauri mas bien las dos co
 */
 fn init_db(app: &tauri::AppHandle) -> Result<rusqlite::Connection, String>{
     //una variable que guarda la ruta de la carpeta de la app
-    // app.path  es un metodo de tauri que pide el acceso al admin de rutas del SO
+    // app.path  es un metodo de tauri que nos permite buscar las rutas o acceder a ellas.
     // app_data_dir() le pide a ese admin la carpeta oficial donde el SO guarda los datos de la app (es decir la ruta)
     // map_err() es un traductor de errores dado en Rust no existe try/catch donde e es el error y es convertido en string para que no haya problemas por recibir un tipo de error propio del SO
     let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -73,8 +73,11 @@ fn init_db(app: &tauri::AppHandle) -> Result<rusqlite::Connection, String>{
     // como se puede ver apesar de usar app_dir no usamos & al incio porque esta es la ultimames vez que hacemos referencia a ella directamente
     let db_path = app_dir.join("inkwell.db");
 
+    //rusqlite::Connection::open, lo que hace es abrir el archivo inkwell.db usando la ruta, si el archivo no existia lo crea
     let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
 
+    // conn.execute(sql, params) lo que hace es primero ejecuta una instruccion sql en este caso la creacion de una tabla
+    // en el caso de la parte de params en este caso no la ocupamos asi solo verificamos que no haya fallado con "?" de map err
     conn.execute(
         "CREATE TABLE IF NOT EXISTS books (
         id TEXT PRIMARY KEY,
@@ -85,6 +88,9 @@ fn init_db(app: &tauri::AppHandle) -> Result<rusqlite::Connection, String>{
     )",
     [],).map_err(|e| e.to_string())?;
     Ok(conn)
+    //ese ok devuelve la conexion lista, sin el punto y la coma significa que es la ultima expresion que actua como return
+    //porque conn es lo que devuelve? simple por este parametro que es lo que acepta como return al inicio: Result<rusqlite::Connection, String>
+    //y la entrega a la funcion que llamo a init_db para que la use en su codigo.
 }
 
 //lee el libro para conectarse con JS.
