@@ -14,7 +14,10 @@ const { invoke } = window.__TAURI__.core;
 
 // Extraemos `open` de `.dialog` (habilitado por `tauri-plugin-dialog`) para
 // pedirle al sistema operativo (Ubuntu) que abra el selector nativo de archivos.
-const { open } = window.__TAURI__.dialog;
+// const { open } = window.__TAURI__.dialog;
+
+
+const { open, ask } = window.__TAURI__.dialog;
 
 
 // ============================================================================
@@ -43,6 +46,49 @@ const btnLightTheme = document.getElementById('btn-light-theme');
 const btnPapiroTheme = document.getElementById('btn-papiro-theme');
 const btnSmallLetter = document.getElementById('btn-small-letter');
 const btnBigLetter = document.getElementById('btn-big-letter');
+
+// ============================================================================
+// MENÚ CONTEXTUAL (Paso actual: solo mostrar el menú al hacer clic derecho)
+// ============================================================================
+const contextMenu = document.getElementById('context-menu');
+const btnContextDelete = document.getElementById('btn-context-delete');
+let bookToDelete = null;
+
+booksGrid.addEventListener('contextmenu', (e) => {
+  const card = e.target.closest('.book-card');
+  if (!card) return; // Si no hiciste clic derecho sobre un libro, no hacemos nada
+
+  e.preventDefault(); // Evita que salga el menú por defecto del navegador
+  bookToDelete = card;
+  contextMenu.style.left = `${e.clientX}px`;
+  contextMenu.style.top = `${e.clientY}px`;
+  contextMenu.classList.remove('hidden');
+});
+
+document.addEventListener('click', () =>{
+    contextMenu.classList.add('hidden');
+});
+
+btnContextDelete.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!bookToDelete) return;
+
+  const title = bookToDelete.textContent.trim();
+  const confirmed = await ask(`¿Estás seguro de que quieres eliminar "${title}"?`, {
+    title: 'Eliminar libro',
+    kind: 'warning'
+  });
+
+  if (!confirmed) return;
+
+  try {
+    await invoke('delete_book', { id: bookToDelete.dataset.id });
+    bookToDelete.remove();
+    bookToDelete = null;
+  } catch (error) {
+    console.error('Error al eliminar el libro:', error);
+  }
+});
 
 
 // ============================================================================

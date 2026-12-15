@@ -283,3 +283,33 @@ body{
   flex: 1;
   height: 10px;
 }
+
+
+/*my loko el menu contexteual que se mira al dar click derecho para borrar un libro*/
+.context-menu {
+  position: fixed;
+  z-index: 100;
+  background-color: var(--bg-paper); 
+  border: 2px solid var(--border-ink); 
+  border-radius: 10px; 
+  padding: 6px; 
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.context-menu-item {
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.context-menu-item.danger:hover {
+  background-color: rgba(220, 38, 38, 0.15);
+  color: #dc2626;
+}
