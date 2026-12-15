@@ -118,12 +118,30 @@ fn get_books(app: tauri::AppHandle) -> Result<Vec<Book>, String> {
 
 }
 
+#[tauri::command]
+fn delete_book (app: tauri::AppHandle, id: String) -> Result<(), String> {
+
+    //primero abrimos una conexion para consultar la ruta fisica del libro
+    let conn = init_db(&app)?;
+    //hagi la consulta
+    let file_path: String = conn
+        .query_row("SELECT file_path FROM books WHERE id = ?1", [&id], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+
+    if std::path::Path::new(&file_path).exists(){
+        std::fs::remove_file(&file_path).map_err(|e| e.to_string())?;
+    }
+    conn.execute("DELETE FROM books WHERE id = ?1", [&id]).map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![import_book, get_books])
+        .invoke_handler(tauri::generate_handler![import_book, get_books, delete_book])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
